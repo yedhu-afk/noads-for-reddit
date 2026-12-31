@@ -1,0 +1,17 @@
+{
+  "id": "noads-for-spotify",
+  "name": "NoAds for Spotify",
+  "version": "0.1",
+  "author": "jinsbTweaks",
+  "description": "Experimental. Filters selected ad hosts in Spotify. Optional foreground mute for recognized ads. Some ads will still play.",
+  "section": "Apps",
+  "app": "com.spotify.client",
+  "prefs": [
+    {"kind":"note","title":"Unofficial beta. Spotify prohibits ad blockers. Use may put your account at risk."},
+    {"key":"block","kind":"switch","title":"Filter known ad hosts","default":true},
+    {"key":"mute","kind":"switch","title":"Mute recognized ads in foreground","default":false},
+    {"kind":"note","title":"Muting leaves the ad break in place. If sound stays off, fully close Spotify and reopen it."},
+    {"key":"label","kind":"text","title":"Local ad label","default":"Advertisement"},
+    {"key":"debug","kind":"switch","title":"Log status and counts only","default":false}
+  ]
+}
