@@ -1,0 +1,15 @@
+{
+  "id": "noads-for-instagram",
+  "name": "NoAds for Instagram",
+  "version": "0.1",
+  "author": "NoAds; thanks to SCInsta and IGAdBlock",
+  "section": "Apps",
+  "app": "com.burbn.instagram",
+  "description": "Beta, experimental and unofficial. Leaves sponsored posts out of Instagram's feed. Suggested posts stay.",
+  "prefs": [
+    { "key": "noads", "title": "Hide sponsored posts", "kind": "switch", "default": true },
+    { "kind": "note", "title": "After a change, pull down in Instagram to refresh the feed." },
+    { "key": "probe", "title": "Write details to the log", "kind": "switch", "default": false },
+    { "kind": "note", "title": "The details are names of app parts and counts, not usernames, captions or messages." }
+  ]
+}
