@@ -1,0 +1,17 @@
+{
+ "name": "NoAds for Reddit",
+ "description": "Unofficial. Collapses ads in the Reddit app's feed.",
+ "packages": [
+  {
+   "id": "noads-for-reddit",
+   "name": "NoAds for Reddit",
+   "version": "0.3",
+   "author": "NoAds for Reddit; thanks to and101/RedditFilter",
+   "description": "Experimental and unofficial. Collapses ads in Reddit's feed.",
+   "section": "Apps",
+   "app": "com.reddit.Reddit",
+   "file": "packages/noads-for-reddit-0.3.json",
+   "sha256": "e76412a73da447469043c1fd9f41dc4b1201f1efb0e1eadba4eac7068aa4e437"
+  }
+ ]
+}
