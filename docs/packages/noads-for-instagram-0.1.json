@@ -1,0 +1,32 @@
+{
+ "id": "noads-for-instagram",
+ "name": "NoAds for Instagram",
+ "version": "0.1",
+ "author": "NoAds; thanks to SCInsta and IGAdBlock",
+ "description": "Beta, experimental and unofficial. Leaves sponsored posts out of Instagram's feed. Suggested posts stay.",
+ "section": "Apps",
+ "app": "com.burbn.instagram",
+ "prefs": [
+  {
+   "key": "noads",
+   "title": "Hide sponsored posts",
+   "kind": "switch",
+   "default": true
+  },
+  {
+   "kind": "note",
+   "title": "After a change, pull down in Instagram to refresh the feed."
+  },
+  {
+   "key": "probe",
+   "title": "Write details to the log",
+   "kind": "switch",
+   "default": false
+  },
+  {
+   "kind": "note",
+   "title": "The details are names of app parts and counts, not usernames, captions or messages."
+  }
+ ],
+ "script": "// NoAds for Instagram - runs in the Instagram app (\"app\" in package.json).\n//\n// Instagram's lists are IGListKit lists. The list hands its new items on as an array, and filter() lets Instagram\n// itself take the ads out of that array, on whatever thread that happens.\n// The log gets class and method names, counts and yes/no answers, never text from a post.\n// Class names come from SCInsta (https://github.com/SoCuul/SCInsta) and IGAdBlock (https://github.com/iCrazeiOS/IGAdBlock).\n\nlet lines = 0;\nconst say = text => { if (lines < 200) { lines++; log(text); } };\n\n// CAST(SELF, \"NSString\") is the item's description. SELF.anything would end the app at an item that is a plain Swift object.\nconst is = name => `CAST(SELF, \"NSString\") BEGINSWITH \"<${name}\"`;\nconst stays = `NOT (${is(\"IGAdItem\")}) AND (NOT (${is(\"IGMedia:\")}) OR SELF.isSponsored == NO)`;\n\nconst PLACES = [\n  [\"IGListAdapter\", \"_generateTransitionDataWithObjects:dataSource:\"],\n  [\"IGListAdapter\", \"_updateObjects:dataSource:\"],\n];\nconst has = (name, sel) => { try { const c = cls(name); return !!c && !!c.instancesRespondToSelector_(sel); } catch (e) { say(`${name} ${sel}: ${e}`); return false; } };\nconst turns = [];\nfor (const [name, sel] of PLACES) {\n  const there = has(name, sel);\n  say(`place ${name} ${sel}: ${there ? \"there\" : \"NOT in this version\"}`);\n  if (there) turns.push(filter(name, sel, 0, stays));\n}\n\nconst LISTS = \"objectsForListAdapter:\", FEED = \"IGMainFeedListAdapterDataSource\";\nconst className = o => o && typeof o === \"object\" && o.__h ? String(o.class()) : typeof o;\nconst isAd = item => {\n  const name = className(item);\n  if (/(^|\\.)IGAdItem$/.test(name)) return true;\n  try { return name === \"IGMedia\" && !!item.isSponsored(); } catch (e) { return false; }\n};\n// Only when no place above exists: the feed's own answer is changed here instead.\nif (!turns.length && cls(FEED)) {\n  say(\"using the feed's data source instead\");\n  hook(FEED, LISTS, (self, orig) => {\n    const items = orig();\n    if (!pref(\"noads\") || !Array.isArray(items)) return;\n    try { const kept = items.filter(i => !isAd(i)); if (kept.length < items.length) { say(`left out ${items.length - kept.length}`); return kept; } }\n    catch (e) { say(\"list not read: \" + e); }\n  });\n}\n\nconst apply = () => { const on = !!pref(\"noads\"); for (const turn of turns) turn(on); say(\"hiding ads is \" + (on ? \"on\" : \"off\")); };\napply();\nonPrefs(apply);\nsay(`NoAds for Instagram 0.1 started, ${turns.length} filters`);\n\n// With \"Write details to the log\" on: what the feed on screen consists of now. Each step is logged before it runs, so the log shows where it ended.\nlet adapter = null, checks = 0, last = \"\";\nconst begins = {};\nfunction findFeed() {\n  for (const list of views(\"UICollectionView\")) {\n    try {\n      const a = list.dataSource();\n      if (!a || !a.__h || !a.respondsToSelector_(\"dataSource\") || !a.respondsToSelector_(\"objects\")) continue;\n      const source = a.dataSource();\n      if (className(source) === FEED) { say(\"feed found, list class \" + className(a)); return a; }\n    } catch (e) { say(\"view skipped\"); }\n  }\n  return null;\n}\nfunction check() {\n  checks++;\n  if (!adapter) { say(`check ${checks}: looking for the feed`); adapter = findFeed(); if (!adapter) return; }\n  const items = adapter.objects() || [], count = {};\n  for (const item of items) {\n    const name = className(item), key = name + (isAd(item) ? \" [AD]\" : \"\");\n    count[key] = (count[key] || 0) + 1;\n    if (!begins[name] && item && item.__h) { begins[name] = true; say(`${name} describes itself as ${(/^<?[\\w.]+:?/.exec(String(item.description())) || [\"something else\"])[0].slice(0, 60)}`); }\n  }\n  const line = Object.keys(count).map(k => `${count[k]}x ${k}`).join(\", \") || \"empty\";\n  if (line !== last) { last = line; say(`check ${checks}: feed has ${line}`); }\n}\nconst stop = every(8, () => { if (!pref(\"probe\")) return; if (checks >= 15) { stop(); say(\"checks finished\"); return; } try { check(); } catch (e) { say(\"check failed: \" + e); } });\n\n// Without a place to filter, the next version needs the names of the methods that take a list.\nif (!turns.length && pref(\"probe\")) after(3, () => {\n  for (const name of [\"IGListAdapter\", FEED]) try {\n    const found = String(cls(name)._shortMethodDescription()).split(\"\\n\").filter(l => /objects|items|transition/i.test(l) && /:\\(/.test(l));\n    say(`list methods of ${name}: ${found.length}`);\n    for (const l of found.slice(0, 40)) say(\"   \" + l.trim().split(\"(0x\")[0].trim().slice(0, 200));\n  } catch (e) { say(`methods of ${name} not read: ${e}`); }\n});\n"
+}
