@@ -1,0 +1,44 @@
+{
+ "id": "noads-for-spotify",
+ "name": "NoAds for Spotify",
+ "version": "0.1",
+ "author": "jinsbTweaks",
+ "description": "Experimental. Filters selected ad hosts in Spotify. Optional foreground mute for recognized ads. Some ads will still play.",
+ "section": "Apps",
+ "app": "com.spotify.client",
+ "prefs": [
+  {
+   "kind": "note",
+   "title": "Unofficial beta. Spotify prohibits ad blockers. Use may put your account at risk."
+  },
+  {
+   "key": "block",
+   "kind": "switch",
+   "title": "Filter known ad hosts",
+   "default": true
+  },
+  {
+   "key": "mute",
+   "kind": "switch",
+   "title": "Mute recognized ads in foreground",
+   "default": false
+  },
+  {
+   "kind": "note",
+   "title": "Muting leaves the ad break in place. If sound stays off, fully close Spotify and reopen it."
+  },
+  {
+   "key": "label",
+   "kind": "text",
+   "title": "Local ad label",
+   "default": "Advertisement"
+  },
+  {
+   "key": "debug",
+   "kind": "switch",
+   "title": "Log status and counts only",
+   "default": false
+  }
+ ],
+ "script": "// NoAds for Spotify 0.1 | jinsb 2.x | unofficial, experimental\n(function () {\n  'use strict';\n  const hosts = new Set([\n    'audio-ads.spotify.com', 'audio-ads-fa.spotify.com', 'audio-ads-sp.spotify.com',\n    'ads-fa.spotify.com', 'ads.spotify.com', 'ads-sp.spotify.com',\n    'pubads.g.doubleclick.net', 'googleads.g.doubleclick.net',\n    'securepubads.g.doubleclick.net', 'pagead2.googlesyndication.com'\n  ]);\n  let enabled = true, block = true, mute = false, debug = false, label = '';\n  let seen = 0, blocked = 0, blockedTimes = [], tripped = false;\n  let owned = false, since = 0, hold = false, stop = null, status = '';\n  const say = msg => { if (debug) log('[Spotify] ' + msg); };\n  function report(msg) {\n    if (status !== msg) { status = msg; say(msg); }\n  }\n  function resume(task, orig) {\n    if (!enabled || !block || tripped) return orig();\n    try {\n      seen++;\n      if (seen === 1 || seen % 100 === 0) say('Tasks seen ' + seen + ', filtered ' + blocked);\n      const req = task.currentRequest();\n      const url = req && req.URL();\n      const host = url && url.host();\n      if (typeof host === 'string' && hosts.has(host.toLowerCase().replace(/\\.$/, ''))) {\n        const now = Date.now();\n        blockedTimes = blockedTimes.filter(t => now - t < 10000);\n        // Avoid sustaining a retry loop if the player requires an ad response.\n        if (blockedTimes.length >= 6) {\n          tripped = true;\n          say('Filter paused after repeated requests. Toggle the filter to reset.');\n        } else {\n          task.cancel();\n          blockedTimes.push(now);\n          blocked++;\n          say('Filtered ' + blocked + ' of ' + seen);\n          return;\n        }\n      }\n    } catch (_) { report('Request unavailable. Passing through.'); }\n    return orig();\n  }\n\n  function ad(info) {\n    if (!info || typeof info !== 'object') return false;\n    let marker = false, title = '', artist = '', duration = 0;\n    for (const key of Object.keys(info)) {\n      const k = key.toLowerCase();\n      const v = info[key];\n      if (k === 'playbackduration' || k === 'mpmediaitempropertyplaybackduration') duration = Number(v);\n      if (typeof v !== 'string') continue;\n      const s = v.trim().toLowerCase();\n      if (/^spotify:(track|episode|local|chapter):/.test(s)) return false;\n      if (/^spotify:ad:[a-z0-9_-]+$/.test(s)) marker = true;\n      if (k === 'title' || k === 'mpmediaitempropertytitle') title = s;\n      if (k === 'artist' || k === 'mpmediaitempropertyartist') artist = s;\n    }\n    if (marker) return true;\n    if (duration > 65) return false;\n    function match(s) {\n      const bare = s.replace(/\\s*[•·-]\\s*\\d+\\s+of\\s+\\d+$/, '').trim();\n      return bare === 'advertisement' || bare === 'spotify advertisement' ||\n             (label.length >= 2 && bare === label);\n    }\n    return match(artist) || (match(title) && (!artist || artist === 'spotify' || (duration > 0 && duration <= 65)));\n  }\n\n  function session() { return cls('AVAudioSession').sharedInstance(); }\n  function release() {\n    if (!owned) return;\n    try {\n      const s = session();\n      if (s.isOutputMuted()) s.call('setOutputMuted:error:', false, null);\n      if (s.isOutputMuted()) throw Error('still muted');\n      owned = false;\n      say('Mute released');\n    } catch (_) { report('Could not restore audio. Reopen Spotify if needed.'); }\n  }\n  function tick() {\n    if (!enabled || !mute) { release(); return; }\n    try {\n      const state = cls('UIApplication').sharedApplication().applicationState();\n      if (state !== 0) { release(); report('Waiting for foreground'); return; }\n      const info = cls('MPNowPlayingInfoCenter').defaultCenter().nowPlayingInfo();\n      if (!ad(info)) {\n        hold = false;\n        release();\n        if (!owned) report(info ? 'No ad marker' : 'No metadata');\n        return;\n      }\n      if (hold) { release(); return; }\n      const s = session();\n      const current = s.isOutputMuted();\n      if (owned) {\n        if (!current) { owned = false; hold = true; report('External unmute respected'); }\n        else if (Date.now() - since >= 65000) { hold = true; release(); report('Mute time limit'); }\n        return;\n      }\n      if (current !== 0 && current !== false) { hold = true; report('Already muted or unavailable'); return; }\n      const ok = s.call('setOutputMuted:error:', true, null);\n      owned = !!ok;\n      since = Date.now();\n      if (!owned) owned = !!s.isOutputMuted();\n      if (!owned) hold = true;\n      report(owned ? 'Ad muted' : 'Session mute unavailable');\n    } catch (_) {\n      release();\n      report('Audio or metadata unavailable');\n    }\n  }\n  function configure() {\n    const previous = block;\n    debug = !!pref('debug');\n    block = !!pref('block');\n    mute = !!pref('mute');\n    label = String(pref('label') || '').trim().toLowerCase();\n    if (!previous && block) { tripped = false; blockedTimes = []; }\n    say('Tasks seen ' + seen + ', filtered ' + blocked + (tripped ? ', filter paused' : ''));\n    if (!enabled || !mute) {\n      if (stop) stop();\n      stop = null;\n      hold = false;\n      release();\n    } else {\n      if (!stop) stop = every(0.8, tick);\n      tick();\n    }\n  }\n  onSwitch(on => { enabled = !!on; configure(); });\n  onPrefs(configure);\n  configure();\n  try {\n    if (hook('NSURLSessionTask', 'resume', resume) === false) say('Task filter unavailable');\n  } catch (_) { say('Task filter unavailable'); }\n})();\n"
+}
