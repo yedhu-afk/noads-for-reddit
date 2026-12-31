@@ -1,6 +1,6 @@
 {
  "name": "jinsbTweaks",
- "description": "Unofficial tweaks: NoAds for Reddit, NoAds for Instagram, Freeze Last Seen for WhatsApp.",
+ "description": "Unofficial tweaks for Instagram, Reddit, Spotify and WhatsApp.",
  "packages": [
   {
    "id": "freeze-last-seen-for-whatsapp",
@@ -34,6 +34,17 @@
    "app": "com.reddit.Reddit",
    "file": "packages/noads-for-reddit-0.3.json",
    "sha256": "e76412a73da447469043c1fd9f41dc4b1201f1efb0e1eadba4eac7068aa4e437"
+  },
+  {
+   "id": "noads-for-spotify",
+   "name": "NoAds for Spotify",
+   "version": "0.1",
+   "author": "jinsbTweaks",
+   "description": "Experimental. Filters selected ad hosts in Spotify. Optional foreground mute for recognized ads. Some ads will still play.",
+   "section": "Apps",
+   "app": "com.spotify.client",
+   "file": "packages/noads-for-spotify-0.1.json",
+   "sha256": "4514e223e385b457b0628b9b0db991867256b546fb5e6df215e662e9a5c339ab"
   }
  ]
 }
