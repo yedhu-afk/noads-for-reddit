@@ -1,7 +1,18 @@
 {
- "name": "NoAds for Reddit",
- "description": "Unofficial. Collapses ads in the Reddit app's feed.",
+ "name": "NoAds for Reddit and Instagram",
+ "description": "Unofficial. Hides ads in the feeds of the Reddit and Instagram apps.",
  "packages": [
+  {
+   "id": "noads-for-instagram",
+   "name": "NoAds for Instagram",
+   "version": "0.1",
+   "author": "NoAds; thanks to SCInsta and IGAdBlock",
+   "description": "Beta, experimental and unofficial. Leaves sponsored posts out of Instagram's feed. Suggested posts stay.",
+   "section": "Apps",
+   "app": "com.burbn.instagram",
+   "file": "packages/noads-for-instagram-0.1.json",
+   "sha256": "bebf383dc42cad6054a7f1053bb83adb95e0fadb8a389b4529011a7c052892cd"
+  },
   {
    "id": "noads-for-reddit",
    "name": "NoAds for Reddit",
