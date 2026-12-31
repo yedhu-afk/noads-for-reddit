@@ -1,17 +1,17 @@
-# NoAds for Reddit and Instagram
+# jinsbTweaks
 
-Two experimental [jinsb](https://github.com/34306/jinsb) tweaks that hide ads in the Reddit and Instagram apps.
-Unofficial: not connected to Reddit, Instagram or jinsb.
+Experimental [jinsb](https://github.com/34306/jinsb) tweaks: NoAds for Reddit, NoAds for Instagram, and Freeze Last Seen for
+WhatsApp. Unofficial: not connected to Reddit, Instagram, WhatsApp or jinsb.
 
 ## Install
 
-You need jinsb 2.0 and the normal Reddit or Instagram app.
+You need jinsb 2.0 and the normal version of the app.
 
 1. In jinsb, open **Sources**, tap **+** and add `https://yedhu-afk.github.io/noads-for-reddit/`
-2. Open the source and install **NoAds for Reddit** or **NoAds for Instagram**.
+2. Open the source and install the tweak you want.
 3. On the **Log** tab, tap **Inject** (once each time you start jinsb).
 4. Open the app. Then in jinsb open **Apps**, choose the app and tap **Inject**.
-5. In Instagram, pull down to refresh the feed.
+5. In Instagram, pull down to refresh the feed. For WhatsApp, see [below](#freeze-last-seen-for-whatsapp).
 
 Inject again after the app has been fully closed. Keep jinsb open in the background: if iOS puts it to sleep, ads can
 appear until you open it again.
@@ -26,9 +26,28 @@ viewer have not been tested.
 feed. This release has not been confirmed on an iPhone yet. It leaves out sponsored posts only: suggested posts stay.
 Stories, Reels and Explore have not been tested.
 
-An update of either app can break its tweak.
+**WhatsApp (0.1, early beta):** a test build with the same code was tried briefly on one iPhone, on iOS 27.0.1, with
+WhatsApp 26.49.75. This release has not been confirmed on an iPhone yet.
+
+An update of an app can break its tweak.
 
 If Reddit isn't in English, open the Reddit tweak's settings and change **Ad label** to the word shown on ads.
+
+## Freeze Last Seen for WhatsApp
+
+**WhatsApp may restrict or ban accounts that use modified apps.** Don't use this on a number you can't afford to lose.
+WhatsApp's own setting (**Settings → Privacy → Last seen and online**) is safer and is enough for most people.
+
+1. Fully close WhatsApp, and WhatsApp Business if you have it. Open only WhatsApp and inject into it.
+2. In the tweak's settings, turn on **Freeze last seen**. The switch is off at first.
+3. In WhatsApp, turn Airplane Mode on for 20 seconds, then off.
+4. Check with a second phone that you don't show as online.
+
+- You show as online each time WhatsApp starts, until you have done these steps again.
+- It freezes at the time you inject, not at a time you choose.
+- Messages you send and blue ticks still show that you are active.
+- You may not see when others are online.
+- It doesn't work in WhatsApp Business.
 
 ## How it works
 
@@ -38,7 +57,9 @@ come from a community, it tells the list that the post is 1 point high.
 Instagram's list hands its new items on as an array. The tweak has the app leave out the items that Instagram itself
 marks as ads.
 
-Neither tweak sends anything over the network.
+WhatsApp tells its server whether you are online through one method. While the switch is on, that method does nothing.
+
+The tweaks add no network requests of their own.
 
 ## Reporting a problem
 
@@ -50,6 +71,7 @@ off again afterwards.
 
     node tests/tweak.test.js
     node tests/instagram.test.js
+    node tests/whatsapp.test.js
     path/to/jinsb/tools/make_source.py source -o docs
 
 `docs` is what GitHub Pages serves.
@@ -60,5 +82,6 @@ off again afterwards.
 - [and101/RedditFilter](https://github.com/and101/RedditFilter) (MIT), where the name of Reddit's list class comes from
 - [SCInsta](https://github.com/SoCuul/SCInsta) and [IGAdBlock](https://github.com/iCrazeiOS/IGAdBlock), where the names
   of Instagram's classes come from
+- [pr0crustes/BetterW](https://github.com/pr0crustes/BetterW), where the idea for the WhatsApp tweak comes from
 
 MIT licence, see [LICENSE](LICENSE).
