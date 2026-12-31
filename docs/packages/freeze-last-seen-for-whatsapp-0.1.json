@@ -1,0 +1,32 @@
+{
+ "id": "freeze-last-seen-for-whatsapp",
+ "name": "Freeze Last Seen for WhatsApp",
+ "version": "0.1",
+ "author": "jinsbTweaks; thanks to BetterW",
+ "description": "Early beta, unofficial. Stops WhatsApp from reporting that you are online. WhatsApp may restrict accounts that use modified apps.",
+ "section": "Apps",
+ "app": "net.whatsapp.WhatsApp",
+ "prefs": [
+  {
+   "key": "freeze",
+   "title": "Freeze last seen",
+   "kind": "switch",
+   "default": false
+  },
+  {
+   "kind": "note",
+   "title": "After injecting, open WhatsApp, turn Airplane Mode on for 20 seconds, then off. Until then you can still show as online."
+  },
+  {
+   "key": "typing",
+   "title": "Hide typing and recording",
+   "kind": "switch",
+   "default": false
+  },
+  {
+   "kind": "note",
+   "title": "Both end when WhatsApp is closed. Inject again each time, and check with a second phone."
+  }
+ ],
+ "script": "// Freeze Last Seen for WhatsApp - runs in the WhatsApp app (\"app\" in package.json).\n//\n// WhatsApp reports \"available\" and \"unavailable\" to its server through one method. While the switch is on that method\n// does nothing, on every thread, so the server hears neither. always() needs no code of jinsb during the call: it stays\n// in place when jinsb stops, and ends when WhatsApp is closed.\n// The idea comes from BetterW (https://github.com/pr0crustes/BetterW). Nothing about chats or contacts is read or logged.\n\nconst parts = {\n  freeze: [\"XMPPPresenceControllerMain\", \"reallySendPresenceWithNickname:presence:\"],\n  typing: [\"XMPPPresenceControllerMain\", \"reportChatState:forJID:needsChatStateUpdate:isMetaAIMentioned:mentionedAgentJID:\"],\n};\nconst turns = {}, there = {};\nfor (const key in parts) {\n  const [name, sel] = parts[key], c = cls(name);\n  there[key] = !!c && !!c.instancesRespondToSelector_(sel);\n  log(`${key}: ${there[key] ? \"the method is there\" : \"NOT in this WhatsApp version, the switch does nothing\"}`);\n}\nfunction apply() {\n  for (const key in parts) {\n    if (!there[key]) continue;\n    const on = !!pref(key);\n    if (turns[key]) turns[key](on); else if (on) turns[key] = always(parts[key][0], parts[key][1], 0);      // untouched until first switched on\n    log(`${key} is ${on ? \"ON\" : \"off\"}`);\n  }\n}\napply();\nonPrefs(apply);\nlog(\"Freeze Last Seen for WhatsApp 0.1 started\");\n"
+}
