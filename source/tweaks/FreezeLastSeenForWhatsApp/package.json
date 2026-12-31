@@ -1,0 +1,15 @@
+{
+  "id": "freeze-last-seen-for-whatsapp",
+  "name": "Freeze Last Seen for WhatsApp",
+  "version": "0.1",
+  "author": "jinsbTweaks; thanks to BetterW",
+  "section": "Apps",
+  "app": "net.whatsapp.WhatsApp",
+  "description": "Early beta, unofficial. Stops WhatsApp from reporting that you are online. WhatsApp may restrict accounts that use modified apps.",
+  "prefs": [
+    { "key": "freeze", "title": "Freeze last seen", "kind": "switch", "default": false },
+    { "kind": "note", "title": "After injecting, open WhatsApp, turn Airplane Mode on for 20 seconds, then off. Until then you can still show as online." },
+    { "key": "typing", "title": "Hide typing and recording", "kind": "switch", "default": false },
+    { "kind": "note", "title": "Both end when WhatsApp is closed. Inject again each time, and check with a second phone." }
+  ]
+}
