@@ -1,0 +1,16 @@
+{
+  "id": "noads-for-reddit",
+  "name": "NoAds for Reddit",
+  "version": "0.3",
+  "author": "NoAds for Reddit; thanks to and101/RedditFilter",
+  "section": "Apps",
+  "app": "com.reddit.Reddit",
+  "description": "Experimental and unofficial. Collapses ads in Reddit's feed.",
+  "prefs": [
+    { "key": "noads", "title": "Hide ads", "kind": "switch", "default": true },
+    { "key": "words", "title": "Ad label (separate several with commas)", "kind": "text", "default": "Ad, Promoted" },
+    { "kind": "note", "title": "Use the word Reddit shows on ads in your app's language." },
+    { "key": "probe", "title": "Write details to the log", "kind": "switch", "default": false },
+    { "kind": "note", "title": "The log can include short pieces of text from your feed. It stays on the phone unless you share it." }
+  ]
+}
