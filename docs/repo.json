@@ -1,7 +1,18 @@
 {
- "name": "NoAds for Reddit and Instagram",
- "description": "Unofficial. Hides ads in the feeds of the Reddit and Instagram apps.",
+ "name": "jinsbTweaks",
+ "description": "Unofficial tweaks: NoAds for Reddit, NoAds for Instagram, Freeze Last Seen for WhatsApp.",
  "packages": [
+  {
+   "id": "freeze-last-seen-for-whatsapp",
+   "name": "Freeze Last Seen for WhatsApp",
+   "version": "0.1",
+   "author": "jinsbTweaks; thanks to BetterW",
+   "description": "Early beta, unofficial. Stops WhatsApp from reporting that you are online. WhatsApp may restrict accounts that use modified apps.",
+   "section": "Apps",
+   "app": "net.whatsapp.WhatsApp",
+   "file": "packages/freeze-last-seen-for-whatsapp-0.1.json",
+   "sha256": "051075b5dc4e92061e28af865303a184761a1511c3b9048b14baec1d4b9f7963"
+  },
   {
    "id": "noads-for-instagram",
    "name": "NoAds for Instagram",
