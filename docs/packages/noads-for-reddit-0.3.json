@@ -1,0 +1,38 @@
+{
+ "id": "noads-for-reddit",
+ "name": "NoAds for Reddit",
+ "version": "0.3",
+ "author": "NoAds for Reddit; thanks to and101/RedditFilter",
+ "description": "Experimental and unofficial. Collapses ads in Reddit's feed.",
+ "section": "Apps",
+ "app": "com.reddit.Reddit",
+ "prefs": [
+  {
+   "key": "noads",
+   "title": "Hide ads",
+   "kind": "switch",
+   "default": true
+  },
+  {
+   "key": "words",
+   "title": "Ad label (separate several with commas)",
+   "kind": "text",
+   "default": "Ad, Promoted"
+  },
+  {
+   "kind": "note",
+   "title": "Use the word Reddit shows on ads in your app's language."
+  },
+  {
+   "key": "probe",
+   "title": "Write details to the log",
+   "kind": "switch",
+   "default": false
+  },
+  {
+   "kind": "note",
+   "title": "The log can include short pieces of text from your feed. It stays on the phone unless you share it."
+  }
+ ],
+ "script": "// NoAds for Reddit - runs in the Reddit app (\"app\" in package.json).\n//\n// Reddit's feed data is Swift and arrives on background threads, where a jinsb hook() is not called. So this works on\n// the finished cells: when a list measures a cell that carries the \"Ad\" label, it is told the cell is 1 pt high.\n// Nothing is hidden or removed, so a cell that is reused for an ordinary post is simply measured again.\n// The name of Reddit's list class comes from RedditFilter (https://github.com/and101/RedditFilter).\n\nconst LIST = \"_TtC8SliceKit18ListCollectionView\";\nconst MEASURE = \"preferredLayoutAttributesFittingAttributes:\";\nconst hooked = {};              // cell class -> was it hooked\nlet measured = 0, collapsed = 0, probes = 0;\n\nconst words = () => String(pref(\"words\") || \"Ad, Promoted\").toLowerCase().split(\",\").map(s => s.trim()).filter(s => s);\nconst probing = () => !!pref(\"probe\") && probes < 25;\nconst textsIn = tree => [...tree.matchAll(/text = '([^'\\n]*)'/g)].map(m => m[1]);\n\n// The whole view tree is read with one message: walking it view by view would stall scrolling.\nfunction read(cell) {\n  const texts = textsIn(String(cell.recursiveDescription() || \"\"));\n  // Only a label (or a part of one, as in \"u/brand • Ad\") that is exactly the word counts, not a title containing it.\n  let parts = texts.flatMap(t => t.split(/[•·|]/));\n  if (!texts.length) {          // text that is not in ordinary labels: what VoiceOver would read\n    const card = cell.contentView().subviews()[0];\n    parts = String((card && card.accessibilityLabel()) || cell.accessibilityLabel() || \"\").split(/[,•·|\\n]/);\n  }\n  parts = parts.map(s => s.trim().toLowerCase());\n  // Ads come from an account (u/brand). A community name means an ordinary post, even if its flair is \"Ad\".\n  const community = parts.some(s => /^r\\/\\w+$/.test(s));\n  return { ad: !community && words().some(w => parts.includes(w)), texts, parts };\n}\n\nfunction probe(name, r) {\n  if (!probing()) return;\n  probes++;\n  log(`probe ${name}: ad=${r.ad} labels=${r.texts.length} short=${JSON.stringify(r.parts.filter(s => s && s.length <= 24).slice(0, 12))}`);\n}\n\nfunction measure(self, orig) {\n  const attributes = orig();\n  if (!pref(\"noads\") || !attributes) return attributes;\n  try {\n    measured++;\n    const r = read(self);\n    probe(\"measured\", r);\n    if (r.ad) {\n      self.setClipsToBounds_(true);\n      attributes.setSize_([attributes.size()[0], 1]);\n      collapsed++;\n      if (collapsed <= 10 || collapsed % 50 === 0) log(`ad collapsed (${collapsed} of ${measured} measurements)`);\n    }\n  } catch (e) { log(\"cell not read: \" + e); }\n  return attributes;\n}\n\n// The classes of the cells are not known beforehand: they are learnt from the lists on screen.\nfunction learn(list) {\n  try {\n    const cells = list.visibleCells() || [];\n    for (const cell of cells) {\n      const name = String(cell.class());\n      if (!(name in hooked)) {\n        hooked[name] = hook(name, MEASURE, measure);\n        log(`cell class ${name}: ${hooked[name] ? \"hooked\" : \"NOT hooked\"}`);\n        if (probing()) log(`layout ${String(list.collectionViewLayout().class())}`);\n      }\n      // Ads already on screen: ask the list to measure them again.\n      const r = read(cell);\n      probe(\"on screen\", r);\n      if (r.ad) cell.invalidateIntrinsicContentSize();\n    }\n    return cells.length;\n  } catch (e) { log(\"list not read: \" + e); return 0; }\n}\n\n// A list is empty when it appears, and its posts arrive over the network.\nfunction learnSoon(list) {\n  let tries = 0;\n  const attempt = () => { if (!learn(list) && ++tries < 6) after(1.5, attempt); };\n  after(0.7, attempt);\n}\n\nconst found = !!cls(LIST);\nlog(\"NoAds for Reddit 0.3, list class \" + (found ? \"found\" : \"NOT found (Reddit has changed)\"));\nif (found) {\n  hook(LIST, \"didMoveToWindow\", (self, orig) => { orig(); if (self.window()) learnSoon(self); });\n  const again = () => { for (const list of views(LIST)) learnSoon(list); };\n  again();\n  onPrefs(() => { probes = 0; again(); });\n}\n"
+}
